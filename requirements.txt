@@ -1,0 +1,9 @@
+pytest
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+xgboost
+jupyter
+pytest
