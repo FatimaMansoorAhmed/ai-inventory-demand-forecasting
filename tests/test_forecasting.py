@@ -1,8 +1,10 @@
 import pytest
-
+import numpy as np
 from src.forecasting import (
     seasonal_naive_forecast,
-    chronological_split
+    chronological_split,
+    train_random_forest,
+    train_xgboost
 )
 
 
@@ -79,4 +81,70 @@ def test_reject_invalid_date_boundaries():
             date_column="date",
             train_end_date="2025-01-04",
             validation_end_date="2025-01-02"
+        )
+        
+def test_train_random_forest():
+    X_train = [
+        [10, 1],
+        [20, 0],
+        [30, 1],
+        [40, 0],
+        [50, 1]
+    ]
+
+    y_train = [12, 18, 32, 38, 52]
+
+    model = train_random_forest(X_train, y_train)
+
+    predictions = model.predict(X_train)
+
+    assert len(predictions) == len(y_train)
+    assert np.all(np.isfinite(predictions))
+
+
+def test_reject_invalid_training_data():
+    with pytest.raises(ValueError):
+        train_random_forest([], [])
+
+
+def test_reject_mismatched_training_data():
+    with pytest.raises(ValueError):
+        train_random_forest(
+            [[10, 1], [20, 0]],
+            [10]
+        )
+        
+def test_train_xgboost():
+    X_train = [
+        [10, 1],
+        [20, 0],
+        [30, 1],
+        [40, 0],
+        [50, 1]
+    ]
+
+    y_train = [12, 18, 32, 38, 52]
+
+    model = train_xgboost(
+        X_train,
+        y_train,
+        n_estimators=10
+    )
+
+    predictions = model.predict(X_train)
+
+    assert len(predictions) == len(y_train)
+    assert np.all(np.isfinite(predictions))
+
+
+def test_xgboost_reject_invalid_training_data():
+    with pytest.raises(ValueError):
+        train_xgboost([], [])
+
+
+def test_xgboost_reject_mismatched_training_data():
+    with pytest.raises(ValueError):
+        train_xgboost(
+            [[10, 1], [20, 0]],
+            [10]
         )

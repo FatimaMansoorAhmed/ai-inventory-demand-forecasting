@@ -1,6 +1,8 @@
 import pandas as pd
 import numpy as np
 
+from sklearn.ensemble import RandomForestRegressor
+from xgboost import XGBRegressor
 
 def seasonal_naive_forecast(
     demand_series,
@@ -79,3 +81,96 @@ def chronological_split(
     test = data[data[date_column] > validation_end_date].copy()
 
     return train, validation, test
+
+def train_random_forest(
+    X_train,
+    y_train,
+    n_estimators=100,
+    max_depth=15,
+    min_samples_leaf=3,
+    random_state=42
+):
+    """
+    Train a Random Forest regression model for demand forecasting.
+    """
+
+    X_train = np.asarray(X_train)
+    y_train = np.asarray(y_train, dtype=float)
+
+    if X_train.ndim != 2:
+        raise ValueError("X_train must be two-dimensional.")
+
+    if y_train.ndim != 1:
+        raise ValueError("y_train must be one-dimensional.")
+
+    if len(X_train) == 0 or len(X_train) != len(y_train):
+        raise ValueError(
+            "X_train and y_train must have the same non-zero length."
+        )
+
+    if not np.all(np.isfinite(X_train)):
+        raise ValueError("X_train must contain only finite values.")
+
+    if not np.all(np.isfinite(y_train)):
+        raise ValueError("y_train must contain only finite values.")
+
+    model = RandomForestRegressor(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        min_samples_leaf=min_samples_leaf,
+        random_state=random_state,
+        n_jobs=-1
+    )
+
+    model.fit(X_train, y_train)
+
+    return model
+
+def train_xgboost(
+    X_train,
+    y_train,
+    n_estimators=300,
+    max_depth=6,
+    learning_rate=0.05,
+    subsample=0.8,
+    colsample_bytree=0.8,
+    random_state=42
+):
+    """
+    Train an XGBoost regression model for demand forecasting.
+    """
+
+    X_train = np.asarray(X_train)
+    y_train = np.asarray(y_train, dtype=float)
+
+    if X_train.ndim != 2:
+        raise ValueError("X_train must be two-dimensional.")
+
+    if y_train.ndim != 1:
+        raise ValueError("y_train must be one-dimensional.")
+
+    if len(X_train) == 0 or len(X_train) != len(y_train):
+        raise ValueError(
+            "X_train and y_train must have the same non-zero length."
+        )
+
+    if not np.all(np.isfinite(X_train)):
+        raise ValueError("X_train must contain only finite values.")
+
+    if not np.all(np.isfinite(y_train)):
+        raise ValueError("y_train must contain only finite values.")
+
+    model = XGBRegressor(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        learning_rate=learning_rate,
+        subsample=subsample,
+        colsample_bytree=colsample_bytree,
+        objective="reg:squarederror",
+        random_state=random_state,
+        n_jobs=-1
+    )
+
+    model.fit(X_train, y_train)
+
+    return model
