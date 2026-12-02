@@ -116,3 +116,16 @@ export async function getDashboardDemand(productId, storeId, days = 7) {
 
   return response.json()
 }
+
+
+export async function getProductStorePerformance(productId) {
+  const response = await fetch(
+    `${API_BASE_URL}/products/${productId}/store-performance`
+  )
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch product store performance')
+  }
+
+  return response.json()
+}

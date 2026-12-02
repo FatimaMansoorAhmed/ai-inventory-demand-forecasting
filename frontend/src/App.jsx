@@ -36,7 +36,8 @@ import {
 } from './services/api'
 
 
-
+import Products from './pages/Products'
+import DemandForecast from './pages/DemandForecast'
 
 const navigation = [
   { name: 'Dashboard', icon: LayoutDashboard },
@@ -59,6 +60,7 @@ const [inventoryRecommendation, setInventoryRecommendation] = useState(null)
 const [dashboardSummary, setDashboardSummary] = useState(null)
 const [demandData, setDemandData] = useState([])
 const [selectedDays, setSelectedDays] = useState(7)
+const [activePage, setActivePage] = useState('Dashboard')
 
 const stats = [
  {
@@ -133,45 +135,54 @@ useEffect(() => {
 
 
 
-const loadProductStoreInput = async (productId, storeId) => {
-  if (!productId || !storeId) return
-
-  try {
-    const data = await getProductStoreForecastInput(productId, storeId)
-    setProductInput(data)
-  } catch (error) {
-    console.error('Product-store input error:', error)
-    setProductInput(null)
-  }
-}
-const loadDashboardDemand = async (productId, storeId) => {
-  if (!productId || !storeId) return
-
-  try {
-    const data = await getDashboardDemand(
-      productId,
-      storeId,
-      selectedDays
-    )
-
-    setDemandData(
-      data.demand.map((item) => ({
-        day: new Date(item.date).toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-        }),
-        actual: item.actual,
-      }))
-    )
-  } catch (error) {
-    console.error('Dashboard demand error:', error)
-    setDemandData([])
-  }
-}
 useEffect(() => {
-  if (selectedProduct && selectedStore) {
-    loadProductStoreInput(selectedProduct, selectedStore)
-    loadDashboardDemand(selectedProduct, selectedStore)
+  if (!selectedProduct || !selectedStore) return
+
+  let ignore = false
+
+  const loadSelection = async () => {
+    try {
+      const data = await getProductStoreForecastInput(
+        selectedProduct,
+        selectedStore
+      )
+      if (!ignore) setProductInput(data)
+    } catch (error) {
+      console.error('Product-store input error:', error)
+      if (!ignore) setProductInput(null)
+    }
+  }
+
+  const loadDemand = async () => {
+    try {
+      const data = await getDashboardDemand(
+        selectedProduct,
+        selectedStore,
+        selectedDays
+      )
+
+      if (!ignore) {
+        setDemandData(
+          data.demand.map((item) => ({
+            day: new Date(item.date).toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+            }),
+            actual: item.actual,
+          }))
+        )
+      }
+    } catch (error) {
+      console.error('Dashboard demand error:', error)
+      if (!ignore) setDemandData([])
+    }
+  }
+
+  loadSelection()
+  loadDemand()
+
+  return () => {
+    ignore = true
   }
 }, [selectedProduct, selectedStore, selectedDays])
 
@@ -225,18 +236,19 @@ const handleForecast = async (input) => {
           </p>
 
           <nav className="space-y-2">
-            {navigation.map((item, index) => {
+            {navigation.map((item) => {
               const Icon = item.icon
 
               return (
-                <button
-                  key={item.name}
-                  className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
-                    index === 0
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
+              <button
+  key={item.name}
+  onClick={() => setActivePage(item.name)}
+  className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+    activePage === item.name
+      ? 'bg-blue-50 text-blue-700'
+      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+  }`}
+>
                   <Icon size={19} />
                   {item.name}
                 </button>
@@ -270,7 +282,7 @@ const handleForecast = async (input) => {
               </button>
 
               <div>
-                <h2 className="text-lg font-bold">Dashboard</h2>
+                <h2 className="text-lg font-bold">{activePage}</h2>
                 <p className="hidden text-xs text-slate-500 sm:block">
                   Welcome back! Here's your inventory overview.
                 </p>
@@ -311,7 +323,12 @@ const handleForecast = async (input) => {
           </header>
 
           <div className="space-y-8 p-5 sm:p-8">
-
+{activePage === 'Products' ? (
+  <Products />
+) : activePage === 'Demand Forecast' ? (
+  <DemandForecast />
+) : (
+  <>
             {/* Page Heading and Filters */}
             <section className="space-y-4">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -705,6 +722,8 @@ const handleForecast = async (input) => {
             <footer className="border-t border-slate-200 pt-5 text-center text-xs text-slate-400">
               StockAI · AI Inventory & Demand Forecasting Platform
             </footer>
+  </>
+)}
 
           </div>
         </main>

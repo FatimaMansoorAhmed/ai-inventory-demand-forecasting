@@ -26,18 +26,40 @@ MODEL_PATH = BASE_DIR / "models" / "xgboost_demand_forecasting.pkl"
 
 model = joblib.load(MODEL_PATH)
 
+
 @app.get("/products")
 def get_products():
+    df = pd.read_csv(DATA_PATH)
+
+    # Existing product IDs — Dashboard dropdown ke liye
     products = (
-        pd.read_csv("data/synthetic/retail_sales.csv")["product_id"]
+        df["product_id"]
         .drop_duplicates()
         .sort_values()
         .tolist()
     )
 
+    # Detailed product information — Products page ke liye
+    product_details = (
+        df.groupby("product_id")
+        .agg(
+            category=("category", "first"),
+            average_price=("price", "mean"),
+            total_demand=("demand", "sum"),
+            number_of_stores=("store_id", "nunique"),
+        )
+        .reset_index()
+    )
+
+    product_details["average_price"] = (
+        product_details["average_price"].round(2)
+    )
+
     return {
-        "products": products
+        "products": products,
+        "product_details": product_details.to_dict(orient="records")
     }
+
     
 @app.get("/stores")
 def get_stores():
@@ -325,6 +347,52 @@ def get_dashboard_summary():
     "total_inventory_units": total_inventory,
     "total_predicted_demand": total_predicted_demand
 }
+    
+@app.get("/products/{product_id}/store-performance")
+def get_product_store_performance(product_id: str):
+    df = pd.read_csv(DATA_PATH)
+
+    product_data = df[
+        df["product_id"] == product_id
+    ].copy()
+
+    if product_data.empty:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    store_performance = (
+        product_data.groupby("store_id")
+        .agg(
+            total_demand=("demand", "sum"),
+            average_daily_demand=("demand", "mean"),
+            latest_inventory=("inventory", "last"),
+            average_price=("price", "mean")
+        )
+        .reset_index()
+    )
+
+    store_performance["total_demand"] = (
+        store_performance["total_demand"].astype(int)
+    )
+
+    store_performance["average_daily_demand"] = (
+        store_performance["average_daily_demand"].round(2)
+    )
+
+    store_performance["average_price"] = (
+        store_performance["average_price"].round(2)
+    )
+
+    return {
+        "product_id": product_id,
+        "number_of_stores": len(store_performance),
+        "store_performance": store_performance.to_dict(
+            orient="records"
+        )
+    }   
+
 
 @app.get("/")
 def home():
@@ -340,6 +408,7 @@ def health_check():
         "status": "healthy",
         "model_loaded": model is not None
     }
+
 
 app.add_middleware(
     CORSMiddleware,
