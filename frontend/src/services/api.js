@@ -129,3 +129,16 @@ export async function getProductStorePerformance(productId) {
 
   return response.json()
 }
+
+
+export async function getInventoryStockLevels() {
+  const response = await fetch(
+    `${API_BASE_URL}/inventory/stock-levels`
+  )
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch inventory stock levels')
+  }
+
+  return response.json()
+}

@@ -9,6 +9,7 @@ import {
   Search,
   Bell,
   Menu,
+    Bot,
 } from 'lucide-react'
 
 import {
@@ -38,13 +39,21 @@ import {
 
 import Products from './pages/Products'
 import DemandForecast from './pages/DemandForecast'
+import Inventory from './pages/Inventory'
+import AIChat from './pages/AIChat'
+import AIChatPopup from './components/AIChatPopup'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+
 
 const navigation = [
   { name: 'Dashboard', icon: LayoutDashboard },
+   { name: 'AI Business Analyst', icon: Bot },
   { name: 'Products', icon: Package },
   { name: 'Demand Forecast', icon: TrendingUp },
   { name: 'Inventory', icon: Boxes },
   { name: 'Reports', icon: BarChart3 },
+ 
 ]
 
 function App() {
@@ -286,6 +295,8 @@ const handleForecast = async (input) => {
                 <p className="hidden text-xs text-slate-500 sm:block">
                   Welcome back! Here's your inventory overview.
                 </p>
+
+                <AIChatPopup />
               </div>
             </div>
 
@@ -323,11 +334,17 @@ const handleForecast = async (input) => {
           </header>
 
           <div className="space-y-8 p-5 sm:p-8">
-{activePage === 'Products' ? (
+
+{activePage === 'AI Business Analyst' ? (
+  <AIChat />
+) : activePage === 'Products' ? (
   <Products />
 ) : activePage === 'Demand Forecast' ? (
   <DemandForecast />
+) : activePage === 'Inventory' ? (
+  <Inventory />
 ) : (
+
   <>
             {/* Page Heading and Filters */}
             <section className="space-y-4">
